@@ -1,0 +1,15 @@
+target/
+.idea/
+.vscode/
+*.iml
+
+# Secretos: la key va en .env, nunca en el repo
+.env
+.env.*
+!.env.example
+
+*.log
+.DS_Store
+
+# Volcados de monitorización (nvidia-smi, etc.)
+watch_*
