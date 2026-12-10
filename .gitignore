@@ -1,7 +1,11 @@
 target/
 .idea/
-.vscode/
 *.iml
+
+# Config del editor: solo se comparten ajustes y lanzamiento
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
 
 # Secretos: la key va en .env, nunca en el repo
 .env

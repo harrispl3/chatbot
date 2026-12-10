@@ -10,6 +10,8 @@ import com.sinichi.java_developer_agent.dto.AgentRequest;
 import com.sinichi.java_developer_agent.dto.AgentResponse;
 import com.sinichi.java_developer_agent.service.AgentService;
 
+import jakarta.validation.Valid;
+
 @RestController 
 @RequestMapping("/api/agent")
 public class AgentController {
@@ -21,7 +23,7 @@ public class AgentController {
     }
 
     @PostMapping("/ask")
-    public ResponseEntity<AgentResponse> ask(@RequestBody AgentRequest request){
+    public ResponseEntity<AgentResponse> ask(@Valid @RequestBody AgentRequest request){
         String answer = agentService.ask(request.question());
 
         return ResponseEntity.ok(new AgentResponse(answer));

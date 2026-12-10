@@ -1,21 +1,84 @@
-# Read Me First
-The following was discovered as part of building this project:
+# Java Developer Agent
 
-* The original package name 'com.sinichi.java-developer-agent' is invalid and this project uses 'com.sinichi.java_developer_agent' instead.
+Agente REST que analiza código Java 21 y Spring Boot usando Spring AI.
 
-# Getting Started
+## Requisitos
 
-### Reference Documentation
-For further reference, please consider the following sections:
+- JDK 21
+- Maven 3.9+ (o el wrapper `./mvnw`)
+- [Ollama](https://ollama.com) en `http://localhost:11434` con el modelo indicado en
+  `src/main/resources/application.properties` (por defecto `qwen2.5-coder:3b`):
 
-* [Official Apache Maven documentation](https://maven.apache.org/guides/index.html)
-* [Spring Boot Maven Plugin Reference Guide](https://docs.spring.io/spring-boot/4.0.10/maven-plugin)
-* [Create an OCI image](https://docs.spring.io/spring-boot/4.0.10/maven-plugin/build-image.html)
+```bash
+ollama pull qwen2.5-coder:3b
+```
 
-### Maven Parent overrides
+## Arrancar
 
-Due to Maven's design, elements are inherited from the parent POM to the project POM.
-While most of the inheritance is fine, it also inherits unwanted elements like `<license>` and `<developers>` from the parent.
-To prevent this, the project POM contains empty overrides for these elements.
-If you manually switch to a different parent and actually want the inheritance, you need to remove those overrides.
+```bash
+./mvnw spring-boot:run
+```
 
+O desde VS Code con la configuración de lanzamiento `JavaDeveloperAgentApplication`
+(`.vscode/launch.json`). El proyecto está configurado para compilar con JDK 21.
+
+Si el puerto 8080 está ocupado, comprueba qué proceso lo usa y termínalo antes de
+volver a arrancar:
+
+```bash
+ss -ltnp | grep :8080
+```
+
+Para una segunda instancia de pruebas, usa otro puerto:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8099
+```
+
+## API
+
+`POST /api/agent/ask`
+
+```json
+{ "question": "¿Qué es un record en Java?" }
+```
+
+Respuesta:
+
+```json
+{ "answer": "..." }
+```
+
+La pregunta es obligatoria (`@NotBlank`); si está vacía la API responde `400`.
+
+## Configuración
+
+`src/main/resources/application.properties`:
+
+| Propiedad | Valor |
+|---|---|
+| `spring.ai.ollama.base-url` | `http://localhost:11434` |
+| `spring.ai.ollama.chat.options.model` | `qwen2.5-coder:3b` |
+| `spring.ai.ollama.chat.options.temperature` | `0.2` |
+| `server.port` | `8080` |
+
+No se usa ninguna API key: el modelo se ejecuta en local con Ollama. Si en el futuro
+se añade un proveedor con clave (OpenAI, etc.), guárdala en un `.env` fuera del
+repositorio (ya está en `.gitignore`).
+
+## Tests
+
+```bash
+./mvnw test
+```
+
+## Documentación de referencia
+
+- [Apache Maven](https://maven.apache.org/guides/index.html)
+- [Spring Boot Maven Plugin 3.4.13](https://docs.spring.io/spring-boot/3.4.13/maven-plugin)
+- [Spring AI](https://docs.spring.io/spring-ai/reference/)
+
+## Nota sobre el paquete
+
+El paquete original `com.sinichi.java-developer-agent` no es válido como paquete Java,
+por lo que el proyecto usa `com.sinichi.java_developer_agent`.

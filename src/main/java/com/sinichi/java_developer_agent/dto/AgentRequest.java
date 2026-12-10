@@ -1,5 +1,7 @@
 package com.sinichi.java_developer_agent.dto;
 
-public record AgentRequest(String question) {
+import jakarta.validation.constraints.NotBlank;
+
+public record AgentRequest(@NotBlank(message = "La pregunta no puede estar vacía") String question) {
 
 }
