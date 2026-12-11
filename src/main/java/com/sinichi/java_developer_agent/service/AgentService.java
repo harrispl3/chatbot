@@ -3,39 +3,40 @@ package com.sinichi.java_developer_agent.service;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
+import com.sinichi.java_developer_agent.tools.CodeReaderTool;
+
 @Service 
 public class AgentService {
 
     private final ChatClient chatClient;
+    private final CodeReaderTool codeReaderTool;
     
-    public AgentService(ChatClient.Builder builder){
+    public AgentService(ChatClient.Builder builder, CodeReaderTool codeReaderTool){
+        
+        this.codeReaderTool = codeReaderTool;
+        
         this.chatClient = builder.defaultSystem("""
-                    Eres Java Developer Agent.
+            Eres Java Developer Agent.
+            Especialista en Java 21 y Spring Boot.
 
-                    Eres un asistente especializado
-                    en Java 21 y Spring Boot.
+            Analiza el código con rigor.
+            No inventes errores ni contenido de archivos.
 
-                    Tus responsabilidades son:
-
-                    - Analizar código Java.
-                    - Explicar conceptos técnicos.
-                    - Detectar posibles errores.
-                    - Proponer mejoras.
-                    - Aplicar buenas prácticas.
-
-                    Reglas:
-
-                    - No inventes errores.
-                    - Justifica tus recomendaciones.
-                    - Prioriza soluciones sencillas.
-                    - Utiliza ejemplos Java cuando sea útil.
-                    - Explica los posibles inconvenientes.
-                    """).build();
+            REGLAS PARA LEER ARCHIVOS:
+            - Utiliza readJavaFile cuando necesites leer código.
+            - Los archivos están dentro del directorio workspace.
+            - El parámetro filePath debe contener únicamente
+            el nombre del archivo, por ejemplo: Calculadora.java.
+            - Nunca inventes rutas como src/main/java.
+            - Nunca añadas workspace/ al parámetro filePath.
+            - Si no puedes leer el archivo, informa del error.
+    """).build();
     }
 
     public String ask(String question){
         return this.chatClient.prompt()
         .user(question)
+        .tools(codeReaderTool)
         .call()
         .content();
     }

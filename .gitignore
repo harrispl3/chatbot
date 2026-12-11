@@ -17,3 +17,6 @@ target/
 
 # Volcados de monitorización (nvidia-smi, etc.)
 watch_*
+
+# Workspace de pruebas: ejercicios locales, no se versiona
+workspace/

@@ -2,15 +2,18 @@
 
 Agente REST que analiza código Java 21 y Spring Boot usando Spring AI.
 
+> Documentación ampliada (versión de Ollama, modelos descargados, tool calling y
+> configuración) en [README.md](README.md).
+
 ## Requisitos
 
 - JDK 21
 - Maven 3.9+ (o el wrapper `./mvnw`)
 - [Ollama](https://ollama.com) en `http://localhost:11434` con el modelo indicado en
-  `src/main/resources/application.properties` (por defecto `qwen2.5-coder:3b`):
+  `src/main/resources/application.properties` (por defecto `qwen2.5:3b`):
 
 ```bash
-ollama pull qwen2.5-coder:3b
+ollama pull qwen2.5:3b
 ```
 
 ## Arrancar
@@ -58,7 +61,7 @@ La pregunta es obligatoria (`@NotBlank`); si está vacía la API responde `400`.
 | Propiedad | Valor |
 |---|---|
 | `spring.ai.ollama.base-url` | `http://localhost:11434` |
-| `spring.ai.ollama.chat.options.model` | `qwen2.5-coder:3b` |
+| `spring.ai.ollama.chat.options.model` | `qwen2.5:3b` |
 | `spring.ai.ollama.chat.options.temperature` | `0.2` |
 | `server.port` | `8080` |
 

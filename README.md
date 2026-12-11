@@ -1,0 +1,149 @@
+# Java Developer Agent
+
+Agente REST de análisis de código Java que se apoya en un modelo de lenguaje
+ejecutado **en local con Ollama**. No requiere API keys ni conexión a servicios
+en la nube: todo el procesamiento ocurre en la propia máquina.
+
+El agente está especializado en **Java 21 y Spring Boot** y, además de responder
+preguntas, dispone de **tool calling** para leer archivos Java del `workspace`
+antes de analizarlos.
+
+## Stack
+
+- Java 21
+- Spring Boot 3.4.13
+- Spring AI 1.0.9 (`spring-ai-starter-model-ollama`)
+- Ollama como proveedor local de modelos
+- Maven (se incluye el wrapper `./mvnw`)
+
+## Requisitos
+
+- JDK 21
+- Maven 3.9+ (o el wrapper incluido)
+- [Ollama](https://ollama.com) escuchando en `http://localhost:11434`
+
+## Ollama en local
+
+Las pruebas de este proyecto se hacen contra un Ollama instalado en local.
+
+- **Versión de Ollama:** `0.40.21`
+- **Comprobar versión:** `ollama --version`
+- **Listar modelos descargados:** `ollama list`
+
+### Modelos descargados
+
+| Modelo | Tamaño | Uso |
+|---|---|---|
+| `qwen2.5:3b` | 1.9 GB | **Modelo por defecto** configurado en `application.properties` |
+| `qwen2.5-coder:3b` | 1.9 GB | Alternativa orientada a código (disponible en local) |
+
+Para descargar los modelos (si no están ya en la máquina):
+
+```bash
+ollama pull qwen2.5:3b
+ollama pull qwen2.5-coder:3b
+```
+
+> El modelo activo se define con `spring.ai.ollama.chat.options.model`. Para usar
+> `qwen2.5-coder:3b`, cambia ese valor en `src/main/resources/application.properties`.
+
+El proyecto está pensado para modelos pequeños (3B) que quepan en una GPU modesta;
+con `qwen2.5:3b` la inferencia se ha ejecutado íntegramente en GPU en las pruebas.
+
+## Arrancar
+
+```bash
+./mvnw spring-boot:run
+```
+
+O desde VS Code con la configuración de lanzamiento `JavaDeveloperAgentApplication`
+(`.vscode/launch.json`). El proyecto está configurado para compilar con JDK 21.
+
+Si el puerto 8080 está ocupado, comprueba qué proceso lo usa y termínalo antes de
+volver a arrancar:
+
+```bash
+ss -ltnp | grep :8080
+```
+
+Para una segunda instancia de pruebas, usa otro puerto:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8099
+```
+
+## API
+
+`POST /api/agent/ask`
+
+```json
+{ "question": "¿Qué es un record en Java?" }
+```
+
+Respuesta:
+
+```json
+{ "answer": "..." }
+```
+
+La pregunta es obligatoria (`@NotBlank`); si está vacía la API responde `400`.
+
+### Ejemplo con tool calling
+
+El agente puede leer un archivo del `workspace` y analizarlo:
+
+```json
+{ "question": "Analiza Calculadora.java y dime si la división es segura" }
+```
+
+## Tool calling
+
+La primera herramienta disponible es `CodeReaderTool.readJavaFile`
+(`src/main/java/com/sinichi/java_developer_agent/tools/CodeReaderTool.java`),
+registrada en `AgentService` mediante `.tools(codeReaderTool)`.
+
+Reglas de seguridad de la herramienta:
+
+- Solo lee archivos **`.java`**.
+- El archivo debe estar dentro del directorio `workspace/`.
+- Se normalizan y resuelven las rutas para evitar salir del workspace
+  (`../`, enlaces simbólicos, etc.).
+- Se rechazan archivos de más de **100 KB**.
+- Si el archivo no existe o no se puede leer, devuelve un mensaje de error en
+  lugar de inventar contenido.
+
+El `workspace/` es local y **no se versiona** (está en `.gitignore`): se usa para
+los ejercicios de prueba. La aplicación crea el directorio si no existe.
+
+## Configuración
+
+`src/main/resources/application.properties`:
+
+| Propiedad | Valor |
+|---|---|
+| `spring.ai.ollama.base-url` | `http://localhost:11434` |
+| `spring.ai.ollama.chat.options.model` | `qwen2.5:3b` |
+| `spring.ai.ollama.chat.options.temperature` | `0.2` |
+| `server.port` | `8080` |
+
+No se usa ninguna API key. Si en el futuro se añade un proveedor con clave
+(OpenAI, etc.), guárdala en un `.env` fuera del repositorio (ya está en
+`.gitignore`).
+
+## Tests
+
+```bash
+./mvnw test
+```
+
+## Documentación de referencia
+
+- [Apache Maven](https://maven.apache.org/guides/index.html)
+- [Spring Boot Maven Plugin 3.4.13](https://docs.spring.io/spring-boot/3.4.13/maven-plugin)
+- [Spring AI](https://docs.spring.io/spring-ai/reference/)
+- [Ollama](https://ollama.com)
+
+## Nota sobre el paquete
+
+El paquete original `com.sinichi.java-developer-agent` no es válido como paquete
+Java, por lo que el proyecto usa `com.sinichi.java_developer_agent`.
