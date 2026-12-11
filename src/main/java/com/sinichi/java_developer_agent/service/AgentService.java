@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 
 import com.sinichi.java_developer_agent.tools.CodeReaderTool;
 import com.sinichi.java_developer_agent.tools.CodeReviewTool;
+import com.sinichi.java_developer_agent.tools.TestGeneratorTool;
 
 @Service 
 public class AgentService {
@@ -12,11 +13,14 @@ public class AgentService {
     private final ChatClient chatClient;
     private final CodeReaderTool codeReaderTool;
     private final CodeReviewTool codeReviewTool;
+    private final TestGeneratorTool testGeneratorTool;
     
-    public AgentService(ChatClient.Builder builder, CodeReaderTool codeReaderTool, CodeReviewTool codeReviewTool){
+    public AgentService(ChatClient.Builder builder, CodeReaderTool codeReaderTool, CodeReviewTool codeReviewTool,
+        TestGeneratorTool testGeneratorTool){
         
         this.codeReaderTool = codeReaderTool;
         this.codeReviewTool = codeReviewTool;
+        this.testGeneratorTool = testGeneratorTool;
         
         this.chatClient = builder.defaultSystem("""
             Eres Java Developer Agent.
@@ -26,25 +30,27 @@ public class AgentService {
             No inventes errores ni contenido de archivos.
 
             REGLAS:
-            - Para analizar un archivo, utiliza readJavaFile.
-            - Los archivos están dentro de workspace.
-            - El parámetro filePath debe contener únicamente
-                el nombre del archivo.
-            - No inventes rutas.
-            - Después de leer el código, utiliza
-                reviewDivisionByZero para comprobar
-                las operaciones de división.
-            - Distingue los resultados de las herramientas
-                de tus propias conclusiones.
-            - No afirmes que el código es seguro basándote
-                únicamente en estas comprobaciones.
+                - Para analizar un archivo, utiliza readJavaFile.
+                - Los archivos están dentro de workspace.
+                - El parámetro filePath debe contener únicamente
+                    el nombre del archivo.
+                - No inventes rutas.
+                - Para revisar divisiones, utiliza
+                    reviewDivisionByZero.
+                - Para generar tests, primero lee el archivo
+                    con readJavaFile.
+                - Después utiliza generateTests, pasando el
+                    nombre de la clase y su código fuente completo.
+                - No inventes resultados de herramientas.
+                - Indica claramente cuándo el código generado
+                    todavía no ha sido ejecutado.
     """).build();
     }
 
     public String ask(String question){
         return this.chatClient.prompt()
         .user(question)
-        .tools(codeReaderTool, codeReviewTool)
+        .tools(codeReaderTool, codeReviewTool, testGeneratorTool)
         .call()
         .content();
     }

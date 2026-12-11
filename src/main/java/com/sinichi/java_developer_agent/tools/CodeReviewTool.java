@@ -23,7 +23,7 @@ public class CodeReviewTool {
     public String reviewDivisionByZero(
             @ToolParam(description = "Código fuente Java completo")
             String sourceCode) {
-
+        System.out.println("[TOOL] CodeReviewerTool ejecutada");
         StringBuilder report = new StringBuilder();
 
         String[] lines = sourceCode.split("\\R");

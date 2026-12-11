@@ -22,7 +22,11 @@ public class CodeReaderTool {
             """) 
     public String readJavaFile(@ToolParam(description = "Ruta relativa del archivo Java dentro de workspace")
             String filePath){
+
+                System.out.println("[TOOL] CodeReaderTool ejecutada");
+
                 try{
+
                     Files.createDirectories(WORKSPACE);
                     Path realWorkspace = WORKSPACE.toRealPath();
 

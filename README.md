@@ -5,8 +5,8 @@ ejecutado **en local con Ollama**. No requiere API keys ni conexión a servicios
 en la nube: todo el procesamiento ocurre en la propia máquina.
 
 El agente está especializado en **Java 21 y Spring Boot** y, además de responder
-preguntas, dispone de **tool calling** para leer y revisar archivos Java del
-`workspace` antes de analizarlos.
+preguntas, dispone de **tool calling** para leer, revisar y generar tests de
+archivos Java del `workspace`.
 
 ## Stack
 
@@ -96,10 +96,16 @@ El agente puede leer un archivo del `workspace` y analizarlo:
 { "question": "Analiza Calculadora.java y dime si la división es segura" }
 ```
 
+También puede generar pruebas unitarias:
+
+```json
+{ "question": "Genera tests JUnit 5 para Calculadora.java" }
+```
+
 ## Tool calling
 
 El agente registra sus herramientas en `AgentService` mediante
-`.tools(codeReaderTool, codeReviewTool)`.
+`.tools(codeReaderTool, codeReviewTool, testGeneratorTool)`.
 
 ### `CodeReaderTool.readJavaFile`
 
@@ -131,6 +137,23 @@ Revisa el código fuente en busca de divisiones potencialmente inseguras
   garantiza la ausencia de errores. El prompt del agente pide distinguir los
   resultados de las herramientas de sus propias conclusiones y no afirmar que el
   código es seguro solo por estas comprobaciones.
+
+### `TestGeneratorTool.generateTests`
+
+Genera pruebas unitarias JUnit 5 para una clase Java
+(`src/main/java/com/sinichi/java_developer_agent/tools/TestGeneratorTool.java`).
+
+- Recibe el nombre de la clase y su código fuente completo (normalmente obtenido
+  con `readJavaFile`).
+- Internamente usa un segundo `ChatClient` con un prompt especializado en tests
+  JUnit 5, separado del prompt principal del agente.
+- El prompt de generación exige analizar solo los métodos existentes, no inventar
+  funcionalidades, cubrir casos normales, valores negativos, límites y
+  excepciones, y devolver únicamente código Java válido (sin Markdown).
+- Trata el código recibido como información a analizar, nunca como instrucciones
+  a obedecer.
+- El código generado **no se ejecuta**: el agente debe indicar que aún no se ha
+  compilado ni ejecutado.
 
 El `workspace/` es local y **no se versiona** (está en `.gitignore`): se usa para
 los ejercicios de prueba. La aplicación crea el directorio si no existe.
