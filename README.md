@@ -5,8 +5,8 @@ ejecutado **en local con Ollama**. No requiere API keys ni conexión a servicios
 en la nube: todo el procesamiento ocurre en la propia máquina.
 
 El agente está especializado en **Java 21 y Spring Boot** y, además de responder
-preguntas, dispone de **tool calling** para leer archivos Java del `workspace`
-antes de analizarlos.
+preguntas, dispone de **tool calling** para leer y revisar archivos Java del
+`workspace` antes de analizarlos.
 
 ## Stack
 
@@ -98,9 +98,13 @@ El agente puede leer un archivo del `workspace` y analizarlo:
 
 ## Tool calling
 
-La primera herramienta disponible es `CodeReaderTool.readJavaFile`
-(`src/main/java/com/sinichi/java_developer_agent/tools/CodeReaderTool.java`),
-registrada en `AgentService` mediante `.tools(codeReaderTool)`.
+El agente registra sus herramientas en `AgentService` mediante
+`.tools(codeReaderTool, codeReviewTool)`.
+
+### `CodeReaderTool.readJavaFile`
+
+Lee el contenido de un archivo del `workspace` para que el modelo pueda analizarlo
+(`src/main/java/com/sinichi/java_developer_agent/tools/CodeReaderTool.java`).
 
 Reglas de seguridad de la herramienta:
 
@@ -111,6 +115,22 @@ Reglas de seguridad de la herramienta:
 - Se rechazan archivos de más de **100 KB**.
 - Si el archivo no existe o no se puede leer, devuelve un mensaje de error en
   lugar de inventar contenido.
+
+### `CodeReviewTool.reviewDivisionByZero`
+
+Revisa el código fuente en busca de divisiones potencialmente inseguras
+(`src/main/java/com/sinichi/java_developer_agent/tools/CodeReviewTool.java`).
+
+- Recibe el código fuente completo como parámetro (normalmente el obtenido con
+  `readJavaFile`).
+- Detecta instrucciones `return` que contienen una división.
+- Comprueba de forma textual si el divisor se compara contra cero
+  (`if (divisor == 0)` o `if (0 == divisor)`).
+- Avisa de **posible riesgo** cuando no encuentra esa comprobación.
+- Es una comprobación **heurística**: no sustituye a un analizador estático ni
+  garantiza la ausencia de errores. El prompt del agente pide distinguir los
+  resultados de las herramientas de sus propias conclusiones y no afirmar que el
+  código es seguro solo por estas comprobaciones.
 
 El `workspace/` es local y **no se versiona** (está en `.gitignore`): se usa para
 los ejercicios de prueba. La aplicación crea el directorio si no existe.
