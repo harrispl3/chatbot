@@ -88,6 +88,34 @@ Respuesta:
 
 La pregunta es obligatoria (`@NotBlank`); si está vacía la API responde `400`.
 
+### Generación de tests con orden fijo
+
+`POST /api/agent/tests`
+
+```json
+{ "fileName": "Calculadora.java" }
+```
+
+Respuesta:
+
+```json
+{ "answer": "ANÁLISIS DEL ARCHIVO: ... REVISIÓN ... TESTS GENERADOS ... ESTADO ..." }
+```
+
+Este endpoint **no deja que el modelo decida el orden**: `AgentService.generateTests`
+orquesta las herramientas desde Java en un orden obligatorio.
+
+1. `readJavaFile` lee el archivo del `workspace`.
+2. Se valida el nombre (debe terminar en `.java`) y se deriva el nombre de la clase.
+3. `reviewDivisionByZero` revisa las divisiones.
+4. `generateTests` genera los tests JUnit 5.
+5. Se devuelve un informe con la revisión, los tests y el aviso de que **no se han
+   ejecutado**.
+
+El nombre del archivo es obligatorio (`@NotBlank`); si está vacío la API responde
+`400`. Si el archivo no se puede leer o el nombre no es válido, se devuelve un
+mensaje de error en lugar de continuar.
+
 ### Ejemplo con tool calling
 
 El agente puede leer un archivo del `workspace` y analizarlo:
@@ -103,6 +131,13 @@ También puede generar pruebas unitarias:
 ```
 
 ## Tool calling
+
+Hay dos modos de uso:
+
+- **`POST /api/agent/ask`**: el modelo decide qué herramientas llamar y en qué
+  orden (tool calling clásico).
+- **`POST /api/agent/tests`**: Java impone el orden (leer → revisar → generar
+  tests) y el modelo solo interviene en la generación de los tests.
 
 El agente registra sus herramientas en `AgentService` mediante
 `.tools(codeReaderTool, codeReviewTool, testGeneratorTool)`.

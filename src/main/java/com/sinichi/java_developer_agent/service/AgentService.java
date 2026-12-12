@@ -55,4 +55,56 @@ public class AgentService {
         .content();
     }
     
+
+    //Flujo controlado por Java: orden obligatorio
+    public String generateTests(String fileName){
+        System.out.println("[ORCHESTRATOR] fileName recibido: [" + fileName + "]");
+        String sourceCode = codeReaderTool.readJavaFile(fileName);
+
+
+
+        if(sourceCode.startsWith("Error:") || sourceCode.startsWith("Acceso denegado:")){
+            return "No se pudo leer el archivo:\n" + sourceCode;
+        }
+
+        String normalizedFileName = fileName.replace("\\", "/");
+
+        int lastSlash = normalizedFileName.lastIndexOf('/');
+        int lastDot = normalizedFileName.lastIndexOf('.');
+
+        System.out.println("[DEBUG] fileName: " + fileName);
+        System.out.println("[DEBUG] normalizedFileName: " + normalizedFileName);
+        System.out.println("[DEBUG] lastSlash: " + lastSlash);
+        System.out.println("[DEBUG] lastDot: " + lastDot);
+        if (lastDot <= lastSlash + 1
+                || !normalizedFileName.substring(lastDot).equals(".java")) {
+            return "Nombre de archivo Java no válido: " + fileName;
+        }
+
+        String className = normalizedFileName.substring(
+                lastSlash + 1,
+                lastDot
+        );
+
+        String review = codeReviewTool.reviewDivisionByZero(sourceCode);
+
+        String generatedTests = testGeneratorTool.generateTests(className, sourceCode);
+
+        return """
+                ANÁLISIS DEL ARCHIVO: %s
+
+                ===== REVISIÓN DEL CÓDIGO =====
+
+                %s
+
+                ===== TESTS GENERADOS =====
+
+                %s
+
+                ===== ESTADO =====
+
+                Los tests han sido generados, pero no ejecutados.
+                No se ha comprobado todavía si compilan o pasan.
+                """.formatted(fileName, review, generatedTests);
+    }
 }
