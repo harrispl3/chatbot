@@ -116,6 +116,25 @@ El nombre del archivo es obligatorio (`@NotBlank`); si está vacío la API respo
 `400`. Si el archivo no se puede leer o el nombre no es válido, se devuelve un
 mensaje de error en lugar de continuar.
 
+### Validación automática de los tests
+
+Después de generar los tests, el flujo intenta **compilarlos y ejecutarlos** en un
+proyecto Maven aislado dentro de `agent-validation/`:
+
+1. `TestValidatorTool` limpia posibles bloques Markdown, valida el nombre de la
+   clase y comprueba que el `package` de los tests coincide con el original.
+2. Escribe la clase original y la clase de tests en `agent-validation/src/...`.
+3. Ejecuta `mvn -B -Dtest=<Clase>Test test` con un tiempo máximo de 5 segundos y
+   guarda la salida en `agent-validation/validation.log`.
+4. Si los tests fallan, el orquestador pide una corrección con
+   `TestGeneratorTool.correctTests(...)`, reinyectando el código y los errores de
+   Maven, hasta un máximo de **3 intentos**.
+5. El informe final indica si los tests se ejecutaron, el resultado, el número de
+   correcciones y la salida de validación.
+
+`agent-validation/target/`, el `src/` generado y `validation.log` no se versionan;
+solo se versiona `agent-validation/pom.xml`, necesario para ejecutar Maven.
+
 ### Ejemplo con tool calling
 
 El agente puede leer un archivo del `workspace` y analizarlo:

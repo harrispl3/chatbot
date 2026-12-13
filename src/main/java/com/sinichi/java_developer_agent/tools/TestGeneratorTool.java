@@ -81,6 +81,48 @@ public class TestGeneratorTool {
                     .call()
                     .content();
         }
+
+    public String correctTests(
+        String className,
+        String sourceCode,
+        String previousTests,
+        String validationErrors) {
+
+        System.out.println("[TOOL] TestCorrection ejecutada");
+
+        return testChatClient.prompt()
+                .user("""
+                    Corrige la siguiente clase de tests JUnit 5.
+
+                    CLASE ORIGINAL:
+                    %s
+
+                    CÓDIGO ORIGINAL:
+                    %s
+
+                    TESTS QUE HAN FALLADO:
+                    %s
+
+                    ERRORES DE MAVEN:
+                    %s
+
+                    INSTRUCCIONES:
+                    - Mantén el nombre de la clase %sTest.
+                    - Respeta el package de la clase original.
+                    - Corrige los errores indicados por Maven.
+                    - No inventes métodos ni comportamientos.
+                    - Comprueba que las expectativas de cada assert
+                    coinciden con el comportamiento real del código.
+                    - Devuelve exclusivamente código Java.
+                    """.formatted(
+                        className,
+                        sourceCode,
+                        previousTests,
+                        validationErrors,
+                        className))
+                .call()
+                .content();
+    }
  
     
 }

@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import com.sinichi.java_developer_agent.tools.CodeReaderTool;
 import com.sinichi.java_developer_agent.tools.CodeReviewTool;
 import com.sinichi.java_developer_agent.tools.TestGeneratorTool;
+import com.sinichi.java_developer_agent.tools.TestValidatorTool;
 
 @Service 
 public class AgentService {
@@ -14,13 +15,15 @@ public class AgentService {
     private final CodeReaderTool codeReaderTool;
     private final CodeReviewTool codeReviewTool;
     private final TestGeneratorTool testGeneratorTool;
+    private final TestValidatorTool testValidatorTool;
     
     public AgentService(ChatClient.Builder builder, CodeReaderTool codeReaderTool, CodeReviewTool codeReviewTool,
-        TestGeneratorTool testGeneratorTool){
+        TestGeneratorTool testGeneratorTool, TestValidatorTool testValidatorTool){
         
         this.codeReaderTool = codeReaderTool;
         this.codeReviewTool = codeReviewTool;
         this.testGeneratorTool = testGeneratorTool;
+        this.testValidatorTool = testValidatorTool;
         
         this.chatClient = builder.defaultSystem("""
             Eres Java Developer Agent.
@@ -90,21 +93,87 @@ public class AgentService {
 
         String generatedTests = testGeneratorTool.generateTests(className, sourceCode);
 
+        
+        TestValidatorTool.ValidationResult validation =
+                testValidatorTool.validate(
+                        className,
+                        sourceCode,
+                        generatedTests
+                );
+
+        System.out.println("[DEBUG] Validation executed: " + validation.executed());
+        System.out.println("[DEBUG] Validation success: " + validation.success());
+        System.out.println("[DEBUG] Validation output:\n" + validation.output());
+
+        // Si no se ha ejecutado Maven, no intentamos corregir.
+        if (!validation.executed()) {
+            return """
+                TESTS GENERADOS
+
+                %s
+
+                VALIDACIÓN NO EJECUTADA
+
+                %s
+                """.formatted(generatedTests, validation.output());
+}
+
+        // Máximo 3 correcciones automáticas.
+        int attempts = 0;
+
+        while (!validation.success() && attempts < 3) {
+
+            attempts++;
+
+            System.out.println(
+                    "[ORCHESTRATOR] Intento de corrección: " + attempts
+            );
+
+            System.out.println("[ORCHESTRATOR] Correcciones realizadas: " + attempts);
+            System.out.println("[ORCHESTRATOR] Validación final: " + validation.success());
+
+            generatedTests = testGeneratorTool.correctTests(
+                    className,
+                    sourceCode,
+                    generatedTests,
+                    validation.output()
+            );
+
+            validation = testValidatorTool.validate(
+                    className,
+                    sourceCode,
+                    generatedTests
+            );
+
+            if (!validation.executed()) {
+                break;
+            }
+        }
+
         return """
-                ANÁLISIS DEL ARCHIVO: %s
+            ANÁLISIS DEL ARCHIVO: %s
 
-                ===== REVISIÓN DEL CÓDIGO =====
+            ===== REVISIÓN DEL CÓDIGO =====
+            %s
 
-                %s
+            ===== TESTS GENERADOS =====
+            %s
 
-                ===== TESTS GENERADOS =====
+            ===== VALIDACIÓN =====
+            Tests ejecutados: %s
+            Resultado: %s
+            Correcciones realizadas: %d
 
-                %s
-
-                ===== ESTADO =====
-
-                Los tests han sido generados, pero no ejecutados.
-                No se ha comprobado todavía si compilan o pasan.
-                """.formatted(fileName, review, generatedTests);
+            ===== SALIDA DE VALIDACIÓN =====
+            %s
+            """.formatted(
+                fileName,
+                review,
+                generatedTests,
+                validation.executed() ? "Sí" : "No",
+                validation.success() ? "CORRECTO" : "NO VALIDADO",
+                attempts,
+                validation.output()
+        );
     }
 }
