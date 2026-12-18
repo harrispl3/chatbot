@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 
 import com.sinichi.java_developer_agent.tools.CodeReaderTool;
 import com.sinichi.java_developer_agent.tools.CodeReviewTool;
+import com.sinichi.java_developer_agent.tools.JavaCodeExtractor;
 import com.sinichi.java_developer_agent.tools.TestGeneratorTool;
 import com.sinichi.java_developer_agent.tools.TestValidatorTool;
 
@@ -16,14 +17,16 @@ public class AgentService {
     private final CodeReviewTool codeReviewTool;
     private final TestGeneratorTool testGeneratorTool;
     private final TestValidatorTool testValidatorTool;
+    private final JavaCodeExtractor javaCodeExtractor;
     
     public AgentService(ChatClient.Builder builder, CodeReaderTool codeReaderTool, CodeReviewTool codeReviewTool,
-        TestGeneratorTool testGeneratorTool, TestValidatorTool testValidatorTool){
+        TestGeneratorTool testGeneratorTool, TestValidatorTool testValidatorTool, JavaCodeExtractor javaCodeExtractor){
         
         this.codeReaderTool = codeReaderTool;
         this.codeReviewTool = codeReviewTool;
         this.testGeneratorTool = testGeneratorTool;
         this.testValidatorTool = testValidatorTool;
+        this.javaCodeExtractor = javaCodeExtractor;
         
         this.chatClient = builder.defaultSystem("""
             Eres Java Developer Agent.
@@ -91,15 +94,19 @@ public class AgentService {
 
         String review = codeReviewTool.reviewDivisionByZero(sourceCode);
 
-        String generatedTests = testGeneratorTool.generateTests(className, sourceCode);
+        long startGeneration = System.nanoTime();
+
+        String rawTests = testGeneratorTool.generateTests(className, sourceCode);
+        String generatedTests = javaCodeExtractor.extract(rawTests);
+        System.out.println("[TIEMPO] Generación: "
+                + (System.nanoTime() - startGeneration) / 1_000_000_000 + " s");
 
         
+        long startValidation = System.nanoTime();
         TestValidatorTool.ValidationResult validation =
-                testValidatorTool.validate(
-                        className,
-                        sourceCode,
-                        generatedTests
-                );
+                testValidatorTool.validate(className, sourceCode, generatedTests);
+        System.out.println("[TIEMPO] Validación (Maven): "
+                + (System.nanoTime() - startValidation) / 1_000_000_000 + " s");
 
         System.out.println("[DEBUG] Validation executed: " + validation.executed());
         System.out.println("[DEBUG] Validation success: " + validation.success());
@@ -131,13 +138,10 @@ public class AgentService {
 
             System.out.println("[ORCHESTRATOR] Correcciones realizadas: " + attempts);
             System.out.println("[ORCHESTRATOR] Validación final: " + validation.success());
-
-            generatedTests = testGeneratorTool.correctTests(
-                    className,
-                    sourceCode,
-                    generatedTests,
-                    validation.output()
-            );
+            long startCorrection = System.nanoTime();
+            String rawCorrectedTests = testGeneratorTool.correctTests(className, sourceCode, generatedTests, validation.output());
+            System.out.println("[TIEMPO] Corrección " + attempts + ": " + (System.nanoTime() - startCorrection) / 1_000_000_000 + " s");
+            generatedTests = javaCodeExtractor.extract(rawCorrectedTests);
 
             validation = testValidatorTool.validate(
                     className,

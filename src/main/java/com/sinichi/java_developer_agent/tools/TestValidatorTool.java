@@ -19,12 +19,15 @@ public class TestValidatorTool {
 
     private static final Pattern PACKAGE_PATTERN = Pattern.compile("(?m)^\\s*package\\s+([\\w.]+)\\s*;");
 
-    private static final long TIMEOUT_SECONDS = 5000;
+    private static final Pattern TEST_IMPORT_PATTERN = Pattern.compile(
+        "(?m)^\\s*import\\s+org\\.junit\\.jupiter\\.api\\.(?:Test|\\*)\\s*;");
+
+    private static final long TIMEOUT_SECONDS = 60;
 
     private final boolean executionEnabled;
 
     public TestValidatorTool(
-        @Value("${agent.test.execution.enabled:true}") boolean executionEnabled
+        @Value("${agent.tests.execution.enabled:true}") boolean executionEnabled
     ) {
         this.executionEnabled = executionEnabled;
     }
@@ -36,6 +39,10 @@ public class TestValidatorTool {
             }
 
             String testCode = removeMarkdownFences(generatedTests);
+            if (needsTestImport(testCode)) {
+                testCode = addTestImport(testCode);
+                System.out.println("[VALIDATOR] Se ha añadido el import de @Test");
+            }
 
             String testClassName = className + "Test";
             
@@ -141,10 +148,19 @@ public class TestValidatorTool {
     }
 
 
+
+
     private String extractPackage(String code) {
         Matcher matcher = PACKAGE_PATTERN.matcher(code);
 
         return matcher.find() ? matcher.group(1) : "";
+    }
+
+    private boolean needsTestImport(String testCode) {
+        boolean usesTestAnnotation = testCode.contains("@Test");
+        boolean hasTestImport = TEST_IMPORT_PATTERN.matcher(testCode).find();
+
+        return usesTestAnnotation && !hasTestImport;
     }
 
     private Path getPackageDirectory(Path baseDirectory, String packageName) {
@@ -161,12 +177,31 @@ public class TestValidatorTool {
                 .trim();
     }
 
+    private String addTestImport(String testCode) {
+        String importLine = "import org.junit.jupiter.api.Test;";
+
+        Matcher packageMatcher = PACKAGE_PATTERN.matcher(testCode);
+
+        if (packageMatcher.find()) {
+            int endOfPackage = packageMatcher.end();
+
+            return testCode.substring(0, endOfPackage)
+                    + "\n\n" + importLine
+                    + testCode.substring(endOfPackage);
+        }
+
+        return importLine + "\n\n" + testCode;
+    }
+
     
     public record ValidationResult(
         boolean executed,
         boolean success,
         String output) {
     }
+
+
+
 }
 
 
