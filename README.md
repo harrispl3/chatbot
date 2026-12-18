@@ -34,21 +34,21 @@ Las pruebas de este proyecto se hacen contra un Ollama instalado en local.
 
 | Modelo | Tamaño | Uso |
 |---|---|---|
-| `qwen2.5:3b` | 1.9 GB | **Modelo por defecto** configurado en `application.properties` |
-| `qwen2.5-coder:3b` | 1.9 GB | Alternativa orientada a código (disponible en local) |
+| `qwen2.5-coder:3b` | 1.9 GB | **Modelo por defecto** configurado en `application.properties` (orientado a código) |
+| `qwen2.5:3b` | 1.9 GB | Alternativa general (disponible en local) |
 
 Para descargar los modelos (si no están ya en la máquina):
 
 ```bash
-ollama pull qwen2.5:3b
 ollama pull qwen2.5-coder:3b
+ollama pull qwen2.5:3b
 ```
 
 > El modelo activo se define con `spring.ai.ollama.chat.options.model`. Para usar
-> `qwen2.5-coder:3b`, cambia ese valor en `src/main/resources/application.properties`.
+> `qwen2.5:3b`, cambia ese valor en `src/main/resources/application.properties`.
 
 El proyecto está pensado para modelos pequeños (3B) que quepan en una GPU modesta;
-con `qwen2.5:3b` la inferencia se ha ejecutado íntegramente en GPU en las pruebas.
+con `qwen2.5-coder:3b` la inferencia se ha ejecutado íntegramente en GPU en las pruebas.
 
 ## Arrancar
 
@@ -115,6 +115,28 @@ orquesta las herramientas desde Java en un orden obligatorio.
 El nombre del archivo es obligatorio (`@NotBlank`); si está vacío la API responde
 `400`. Si el archivo no se puede leer o el nombre no es válido, se devuelve un
 mensaje de error en lugar de continuar.
+
+### Validación automática de los tests
+
+Después de generar los tests, el flujo intenta **compilarlos y ejecutarlos** en un
+proyecto Maven aislado dentro de `agent-validation/`:
+
+1. `TestValidatorTool` valida el nombre de la clase y comprueba que el `package` de
+   los tests coincide con el original. Si falta el import de `@Test`, lo añade
+   automáticamente (`import org.junit.jupiter.api.Test;`).
+2. Escribe la clase original y la clase de tests en `agent-validation/src/...`.
+3. Ejecuta `mvn -B -Dtest=<Clase>Test test` con un tiempo máximo de 60 segundos y
+   guarda la salida en `agent-validation/validation.log`.
+4. Si los tests fallan, el orquestador pide una corrección con
+   `TestGeneratorTool.correctTests(...)`, reinyectando el código y los errores de
+   Maven, hasta un máximo de **3 intentos**.
+5. Tanto los tests generados como los corregidos pasan por `JavaCodeExtractor`,
+   que extrae el código de los bloques Markdown si el modelo los incluye.
+6. El informe final indica si los tests se ejecutaron, el resultado, el número de
+   correcciones y la salida de validación.
+
+`agent-validation/target/`, el `src/` generado y `validation.log` no se versionan;
+solo se versiona `agent-validation/pom.xml`, necesario para ejecutar Maven.
 
 ### Ejemplo con tool calling
 
@@ -200,7 +222,7 @@ los ejercicios de prueba. La aplicación crea el directorio si no existe.
 | Propiedad | Valor |
 |---|---|
 | `spring.ai.ollama.base-url` | `http://localhost:11434` |
-| `spring.ai.ollama.chat.options.model` | `qwen2.5:3b` |
+| `spring.ai.ollama.chat.options.model` | `qwen2.5-coder:3b` |
 | `spring.ai.ollama.chat.options.temperature` | `0.2` |
 | `server.port` | `8080` |
 
